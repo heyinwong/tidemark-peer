@@ -98,18 +98,17 @@
     <section id="assistant" class="agent-plate" aria-labelledby="assistant-heading">
       <div class="agent-head">
         <div>
-          <h2 id="assistant-heading">Observatory Almanac Agent</h2>
-          <p class="agent-sub" id="assistant-status" role="status">Connecting…</p>
+          <h2 id="assistant-heading">Ask the Sky &amp; Tide Observatory</h2>
+          <p class="agent-sub">Check golden hour, coastal tide heights, or live wind for any NSW spot below.</p>
+          <p class="sr-only" id="assistant-status" role="status">Connecting…</p>
         </div>
-        <span class="bridge-pill">Read-only peer bridge · <code>callerOrigins: ["*"]</code></span>
+        <span class="bridge-pill">Live Open-Meteo · NOAA solar math</span>
       </div>
 
       <div id="agent-app">
         <div data-ns-slot="header"></div>
-        <div class="assistant-panels">
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents"></div>
-        </div>
+        <div data-ns-slot="agents"></div>
+        <div data-ns-slot="chat"></div>
         <div data-ns-slot="settings"></div>
       </div>
 
