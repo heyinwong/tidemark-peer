@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { COASTAL_STATIONS } from "../js/stations.js";
 import { computeHarmonicTide, computeSolarAlmanac, evaluatePhotographyConditions } from "../js/solar-tide-engine.js";
 import { App } from "../script.js";
+import { ActionRegistry } from "../runtime/actions.js";
 import { registerActions as regSite } from "../site-actions.js";
 import { registerActions as regBridge } from "../bridge/bridge-actions.js";
 import { AssistantMount } from "../site.js";
@@ -34,13 +35,15 @@ test("NOAA solar math and harmonic tide model produce realistic Sydney summer go
 
 test("manifest, site actions, read-only bridge, and SHA-256 certificate confirmation align", async () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "agent-manifest.json"), "utf8"));
-  const siteReg = [];
-  regSite({ register: (d) => siteReg.push(d) });
+  const realReg = new ActionRegistry();
+  const scope = { origin: "https://tidemark-sky.vercel.app", base: "https://tidemark-sky.vercel.app", network: "tidemark" };
+  regSite({ register: (d) => realReg.register(scope, d) });
+  const siteReg = [...realReg.entries.values()];
   assert.deepEqual(siteReg.map((d) => d.name).sort(), [...manifest.actions.agentTools].sort());
-  for (const d of siteReg) assert.equal(typeof d.execute, "function");
 
-  const bridgeReg = [];
-  regBridge({ register: (d) => bridgeReg.push(d) });
+  const bridgeReal = new ActionRegistry();
+  regBridge({ register: (d) => bridgeReal.register(scope, d) });
+  const bridgeReg = [...bridgeReal.entries.values()];
   assert.equal(bridgeReg.length, 2);
   for (const d of bridgeReg) {
     assert.equal(typeof d.execute, "function");

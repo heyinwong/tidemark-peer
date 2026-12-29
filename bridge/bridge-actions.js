@@ -17,7 +17,7 @@ export function registerActions(registry) {
     effect: "read",
     availability: "bridge",
     callerOrigins: ["*"],
-    parameters: {
+    inputSchema: {
       type: "object",
       properties: {
         stationId: { type: "string" },
@@ -64,7 +64,7 @@ export function registerActions(registry) {
     effect: "read",
     availability: "bridge",
     callerOrigins: ["*"],
-    parameters: { type: "object", properties: {} },
+    inputSchema: { type: "object", properties: {} },
     execute: async () => ({ stations: COASTAL_STATIONS }),
   });
 }

@@ -16,7 +16,7 @@ export function registerActions(registry) {
       "Compute exact NOAA golden-hour windows, sunrise/sunset, harmonic coastal tide height and mudflat exposure, plus live Open-Meteo cloud cover and wind speed for an NSW coastal station (or custom lat/lon) and ISO date.",
     effect: "read",
     availability: "local-only",
-    parameters: {
+    inputSchema: {
       type: "object",
       properties: {
         stationId: { type: "string", description: "Station ID or name (e.g. fort-denison, bicentennial-mangroves, kurnell-headland, narrabeen-lagoon, royal-national-park, jervis-bay)." },
@@ -68,7 +68,7 @@ export function registerActions(registry) {
     description: "List all NSW coastal observatory stations tracked by TideMark with coordinates and exposure notes.",
     effect: "read",
     availability: "local-only",
-    parameters: { type: "object", properties: {} },
+    inputSchema: { type: "object", properties: {} },
     execute: async () => ({ stations: COASTAL_STATIONS }),
   });
 
@@ -77,7 +77,7 @@ export function registerActions(registry) {
     description: "Read the active TideMark station, date, version, computed almanac summary, and sealed SHA-256 certificates.",
     effect: "read",
     availability: "local-only",
-    parameters: { type: "object", properties: {} },
+    inputSchema: { type: "object", properties: {} },
     execute: async () => App.page.getState(),
   });
 
@@ -86,7 +86,7 @@ export function registerActions(registry) {
     description: "Switch the active coastal station and/or ISO date displayed on the TideMark solar and tide chart.",
     effect: "write",
     availability: "local-only",
-    parameters: {
+    inputSchema: {
       type: "object",
       properties: {
         stationId: { type: "string", enum: COASTAL_STATIONS.map((s) => s.id) },
@@ -103,7 +103,7 @@ export function registerActions(registry) {
       "Irreversibly seal a Web Crypto SHA-256 sky & tide observation certificate. Call website_get_observatory_state in the same turn for expectedVersion. The browser asks the visitor to confirm first.",
     effect: "irreversible",
     availability: "local-only",
-    parameters: {
+    inputSchema: {
       type: "object",
       properties: {
         note: { type: "string", description: "Short field observation note (1-140 chars)." },
