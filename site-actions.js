@@ -25,7 +25,7 @@ export function registerActions(registry) {
         lon: { type: "number", description: "Optional custom longitude." },
       },
     },
-    handler: async (args = {}) => {
+    execute: async (args = {}) => {
       const base = findStation(args.stationId);
       const station =
         typeof args.lat === "number" && typeof args.lon === "number"
@@ -69,7 +69,7 @@ export function registerActions(registry) {
     effect: "read",
     availability: "local-only",
     parameters: { type: "object", properties: {} },
-    handler: async () => ({ stations: COASTAL_STATIONS }),
+    execute: async () => ({ stations: COASTAL_STATIONS }),
   });
 
   registry.register({
@@ -78,7 +78,7 @@ export function registerActions(registry) {
     effect: "read",
     availability: "local-only",
     parameters: { type: "object", properties: {} },
-    handler: async () => App.page.getState(),
+    execute: async () => App.page.getState(),
   });
 
   registry.register({
@@ -94,7 +94,7 @@ export function registerActions(registry) {
       },
       required: ["stationId"],
     },
-    handler: async (args) => App.page.selectStationDate(args?.stationId, args?.isoDate),
+    execute: async (args) => App.page.selectStationDate(args?.stationId, args?.isoDate),
   });
 
   registry.register({
@@ -111,6 +111,6 @@ export function registerActions(registry) {
       },
       required: ["note", "expectedVersion"],
     },
-    handler: async (args) => App.page.sealCertificate(args),
+    execute: async (args) => App.page.sealCertificate(args),
   });
 }

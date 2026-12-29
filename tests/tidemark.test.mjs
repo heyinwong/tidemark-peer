@@ -37,11 +37,13 @@ test("manifest, site actions, read-only bridge, and SHA-256 certificate confirma
   const siteReg = [];
   regSite({ register: (d) => siteReg.push(d) });
   assert.deepEqual(siteReg.map((d) => d.name).sort(), [...manifest.actions.agentTools].sort());
+  for (const d of siteReg) assert.equal(typeof d.execute, "function");
 
   const bridgeReg = [];
   regBridge({ register: (d) => bridgeReg.push(d) });
   assert.equal(bridgeReg.length, 2);
   for (const d of bridgeReg) {
+    assert.equal(typeof d.execute, "function");
     assert.equal(d.effect, "read");
     assert.equal(d.availability, "bridge");
     assert.deepEqual(d.callerOrigins, ["*"]);

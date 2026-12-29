@@ -26,7 +26,7 @@ export function registerActions(registry) {
         lon: { type: "number" },
       },
     },
-    handler: async (args = {}) => {
+    execute: async (args = {}) => {
       const base = findStation(args.stationId);
       const station =
         typeof args.lat === "number" && typeof args.lon === "number"
@@ -65,6 +65,6 @@ export function registerActions(registry) {
     availability: "bridge",
     callerOrigins: ["*"],
     parameters: { type: "object", properties: {} },
-    handler: async () => ({ stations: COASTAL_STATIONS }),
+    execute: async () => ({ stations: COASTAL_STATIONS }),
   });
 }
