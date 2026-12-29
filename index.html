@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TideMark — NSW Coastal Sun, Tide &amp; Sky Observatory</title>
+  <meta name="description" content="Astronomical solar altitude arc, photography golden-hour windows, harmonic coastal tide curves, and live Open-Meteo wind & cloud data for NSW stations. Callable across origins via the Open Agentic Web.">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="agent-manifest" href="./agent-manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./script.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a href="#top" class="brand">
+        <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="14" fill="#0f2233"/>
+          <circle cx="32" cy="34" r="18" fill="none" stroke="#c86d24" stroke-width="2.5" stroke-dasharray="3 3"/>
+          <path d="M12 38 Q22 30 32 38 T52 38" fill="none" stroke="#edf1f4" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="32" cy="21" r="4.5" fill="#c86d24"/>
+        </svg>
+        <span class="brand-name">TideMark</span>
+        <span class="brand-sub">Coastal Sky &amp; Tide Observatory</span>
+      </a>
+      <a href="https://glasswing-web.vercel.app/" class="nav-link" target="_blank" rel="noopener">Glasswing Field Journal ↗</a>
+    </div>
+  </header>
+
+  <main id="top" class="shell">
+    <!-- Station & Date Selector -->
+    <section class="selector-band">
+      <div class="station-head">
+        <div>
+          <p class="eyebrow" id="station-coords">33.8554° S · 151.2256° E · AEDT (UTC+11)</p>
+          <h1 id="station-title">Sydney Harbour</h1>
+          <p class="exposure-note" id="station-exposure">Sheltered harbour &amp; sandstone headlands</p>
+        </div>
+
+        <div class="date-control">
+          <label class="sr-only" for="date-picker">Observation Date</label>
+          <input id="date-picker" type="date" class="date-input">
+          <button type="button" id="btn-tomorrow" class="ghost-btn">Tomorrow</button>
+        </div>
+      </div>
+
+      <div id="station-strip" class="station-strip" role="group" aria-label="NSW coastal stations"></div>
+    </section>
+
+    <!-- Primary Maritime Instrument Plate: Live SVG Solar Arc & Harmonic Tide Curve -->
+    <section class="chart-plate" aria-label="Solar elevation and coastal tide chart">
+      <div class="plate-head">
+        <div class="legend">
+          <span class="leg-item"><i class="sw-sun"></i> Solar Elevation (°)</span>
+          <span class="leg-item"><i class="sw-gold"></i> Golden Hour (−4° to +6°)</span>
+          <span class="leg-item"><i class="sw-tide"></i> Coastal Tide (m)</span>
+        </div>
+        <span id="weather-badge" class="source-tag">Connecting Open-Meteo…</span>
+      </div>
+
+      <div id="chart-mount" class="svg-mount" role="img" aria-label="Interactive solar elevation and tide curve"></div>
+
+      <!-- 4-Column Nautical Almanac Ledger -->
+      <div class="ledger">
+        <div class="ledger-cell">
+          <span class="l-cap">Dawn Golden Hour</span>
+          <strong class="l-val" id="val-dawn-gold">—</strong>
+          <span class="l-sub" id="sub-sunrise">Sunrise —</span>
+        </div>
+        <div class="ledger-cell">
+          <span class="l-cap">Dusk Golden Hour</span>
+          <strong class="l-val" id="val-dusk-gold">—</strong>
+          <span class="l-sub" id="sub-sunset">Sunset —</span>
+        </div>
+        <div class="ledger-cell">
+          <span class="l-cap">Dawn Tide &amp; Moon</span>
+          <strong class="l-val" id="val-tide">—</strong>
+          <span class="l-sub" id="sub-moon">—</span>
+        </div>
+        <div class="ledger-cell">
+          <span class="l-cap">Live Coastal Sky</span>
+          <strong class="l-val" id="val-sky">—</strong>
+          <span class="l-sub" id="sub-verdict">—</span>
+        </div>
+      </div>
+
+      <div class="plate-foot">
+        <span id="field-note-line" class="foot-note">—</span>
+        <span class="foot-meta" id="state-ver">v1</span>
+      </div>
+    </section>
+
+    <!-- Open Agentic Web Observatory Assistant (Peer Callable) -->
+    <section id="assistant" class="agent-plate" aria-labelledby="assistant-heading">
+      <div class="agent-head">
+        <div>
+          <h2 id="assistant-heading">Observatory Almanac Agent</h2>
+          <p class="agent-sub" id="assistant-status" role="status">Connecting…</p>
+        </div>
+        <span class="bridge-pill">Read-only peer bridge · <code>callerOrigins: ["*"]</code></span>
+      </div>
+
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+
+      <div id="certs-wrap" class="certs-wrap" hidden>
+        <p class="eyebrow" style="margin:18px 0 8px;">Sealed SHA-256 Almanac Certificates</p>
+        <div id="certs-list" class="certs-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell footer-inner">
+      <span>TideMark · Astronomical solar equations &amp; live Open-Meteo · <a href="./agent-manifest.json" target="_blank" rel="noopener">agent-manifest.json</a></span>
+      <code id="network-url-display">./tidemark</code>
+    </div>
+  </footer>
+</body>
+</html>
