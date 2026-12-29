@@ -130,6 +130,7 @@ code, pre { font-family: var(--mono); }
   border-radius: 4px;
   padding: 22px 24px;
   margin-bottom: 32px;
+  scroll-margin-top: 72px;
 }
 .agent-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
 .agent-head h2 { margin: 0; font-family: var(--display); font-size: 26px; font-weight: 400; line-height: 1.1; }
