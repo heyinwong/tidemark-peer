@@ -28,9 +28,31 @@ export class AssistantMount {
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = AssistantMount.review;
       ChatFollow.start(document.querySelector("#agent-app"));
-      const needsKey = !booted.engine.mockLLM && !booted.engine.publisherFundedLLM && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
-      if (status) status.textContent = needsKey ? "Add an Otari or OpenRouter key in settings to chat · Read-only peer bridge active" : "Connected · Observatory bridge active";
-      if (!needsKey) {
+      document.querySelector("#btn-connect-ai")?.addEventListener("click", () => {
+        const d = document.querySelector("#ai-settings-drawer");
+        if (d) d.open = true;
+        const inner = document.querySelector("#agent-app .ns-settings");
+        if (inner) inner.open = true;
+        document.querySelector("#assistant")?.scrollIntoView({ behavior: "smooth" });
+      });
+      const syncBtn = () => {
+        const needsKey = !booted.engine.mockLLM && !booted.engine.publisherFundedLLM && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
+        const btn = document.querySelector("#btn-connect-ai");
+        const lbl = document.querySelector("#btn-connect-label");
+        if (btn) btn.classList.toggle("is-ready", !needsKey);
+        if (lbl) lbl.textContent = needsKey ? "Connect AI" : "AI Ready";
+        if (!needsKey) {
+          const d = document.querySelector("#ai-settings-drawer");
+          if (d) d.open = false;
+        }
+        if (status) status.textContent = needsKey ? "Connect an AI key in settings to chat." : "Connected · Observatory bridge active";
+      };
+      syncBtn();
+      const appEl = document.querySelector("#agent-app");
+      if (appEl && typeof MutationObserver !== "undefined") {
+        new MutationObserver(syncBtn).observe(appEl, { childList: true, subtree: true, characterData: true });
+      }
+      if (!(!booted.engine.mockLLM && !booted.engine.publisherFundedLLM && (!booted.engine.byokKey || booted.engine.byokKey === "demo"))) {
         const first = document.querySelector("#ns-msgs .ns-msg.bot");
         if (first) first.textContent = AssistantMount.GREETING;
       }

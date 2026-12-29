@@ -27,7 +27,13 @@
         <span class="brand-name">TideMark</span>
         <span class="brand-sub">Coastal Sky &amp; Tide Observatory</span>
       </a>
-      <a href="https://glasswing-web.vercel.app/" class="nav-link" target="_blank" rel="noopener">Glasswing Field Journal ↗</a>
+      <div class="mast-nav">
+        <a href="https://glasswing-web.vercel.app/" class="nav-link" target="_blank" rel="noopener">Glasswing Walks ↗</a>
+        <button type="button" id="btn-connect-ai" class="ai-login-btn">
+          <i class="ai-dot" aria-hidden="true"></i>
+          <span id="btn-connect-label">Connect AI</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -107,9 +113,14 @@
 
       <div id="agent-app">
         <div data-ns-slot="header"></div>
-        <div data-ns-slot="agents"></div>
+        <div class="agent-tools-bar">
+          <div data-ns-slot="agents"></div>
+          <details id="ai-settings-drawer" class="assistant-settings">
+            <summary>⚙ AI model settings</summary>
+            <div data-ns-slot="settings"></div>
+          </details>
+        </div>
         <div data-ns-slot="chat"></div>
-        <div data-ns-slot="settings"></div>
       </div>
 
       <div id="certs-wrap" class="certs-wrap" hidden>
