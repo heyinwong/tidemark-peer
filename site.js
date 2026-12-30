@@ -29,11 +29,10 @@ export class AssistantMount {
       booted.engine.onActionConfirm = AssistantMount.review;
       ChatFollow.start(document.querySelector("#agent-app"));
       document.querySelector("#btn-connect-ai")?.addEventListener("click", () => {
-        const d = document.querySelector("#ai-settings-drawer");
-        if (d) d.open = true;
-        const inner = document.querySelector("#agent-app .ns-settings");
-        if (inner) inner.open = true;
-        document.querySelector("#assistant")?.scrollIntoView({ behavior: "smooth" });
+        App.page.openDrawer(true);
+        setTimeout(() => {
+          document.querySelector("#agent-app .ns-settings-body input[type='password'], #agent-app .ns-settings-body input")?.focus();
+        }, 120);
       });
       const syncBtn = () => {
         const needsKey = !booted.engine.mockLLM && !booted.engine.publisherFundedLLM && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
@@ -133,6 +132,7 @@ export class AssistantMount {
     noBtn.textContent = content.decline;
     noBtn.addEventListener("click", dialog.close.bind(dialog, "decline"));
     dialog.addEventListener("close", () => {
+      App.page.noteDialogClosed();
       dialog.remove();
       resolve(dialog.returnValue === "confirm");
     });

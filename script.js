@@ -139,6 +139,7 @@ class TideMarkPage {
     };
     this.evaluation = evaluatePhotographyConditions({ solar: this.solar, tide: this.tide, weather: this.weather });
     this.certificates = [];
+    this.lastDialogClosedAt = 0;
     this.bound = false;
   }
 
@@ -151,6 +152,47 @@ class TideMarkPage {
     if (netEl && typeof window !== "undefined") {
       netEl.textContent = new URL("tidemark", window.location.href).href;
     }
+
+    document.querySelector("#btn-open-guide")?.addEventListener("click", () => {
+      const drawer = document.querySelector("#agent-drawer");
+      if (drawer?.hidden) this.openDrawer(false);
+      else this.closeDrawer();
+    });
+    document.querySelector("#btn-close-drawer")?.addEventListener("click", () => this.closeDrawer());
+    document.querySelector("#drawer-backdrop")?.addEventListener("click", () => this.closeDrawer());
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (document.querySelector("dialog[open]") || e.target?.closest?.("dialog")) return;
+        if (Date.now() - this.lastDialogClosedAt < 400) return;
+        const drawer = document.querySelector("#agent-drawer");
+        if (drawer && !drawer.hidden) this.closeDrawer();
+      }
+    });
+
+    document.querySelector("#btn-seal-inline")?.addEventListener("click", () => {
+      const f = document.querySelector("#inline-seal-form");
+      if (f) {
+        f.hidden = !f.hidden;
+        if (!f.hidden) document.querySelector("#inline-seal-note")?.focus();
+      }
+    });
+    document.querySelector("#btn-cancel-seal")?.addEventListener("click", () => {
+      const f = document.querySelector("#inline-seal-form");
+      if (f) f.hidden = true;
+    });
+    document.querySelector("#inline-seal-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const inp = document.querySelector("#inline-seal-note");
+      const note = inp?.value?.trim();
+      if (!note) return;
+      const res = await this.sealCertificate({ note, expectedVersion: this.version });
+      if (res.ok) {
+        if (inp) inp.value = "";
+        const f = document.querySelector("#inline-seal-form");
+        if (f) f.hidden = true;
+        document.querySelector("#certs-wrap")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    });
 
     const dp = document.querySelector("#date-picker");
     if (dp) {
@@ -170,6 +212,36 @@ class TideMarkPage {
 
     this.renderAll();
     this.refreshLiveWeather();
+  }
+
+  noteDialogClosed() {
+    this.lastDialogClosedAt = Date.now();
+  }
+
+  openDrawer(openSettings = false) {
+    if (typeof document === "undefined") return;
+    const drawer = document.querySelector("#agent-drawer");
+    const backdrop = document.querySelector("#drawer-backdrop");
+    if (drawer) drawer.hidden = false;
+    if (backdrop) backdrop.hidden = false;
+    document.querySelector("#btn-open-guide")?.setAttribute("aria-expanded", "true");
+    document.querySelector("#btn-connect-ai")?.setAttribute("aria-expanded", "true");
+    if (openSettings) {
+      const d = document.querySelector("#ai-settings-drawer");
+      if (d) d.open = true;
+      const inner = document.querySelector("#agent-app .ns-settings");
+      if (inner) inner.open = true;
+    }
+  }
+
+  closeDrawer() {
+    if (typeof document === "undefined") return;
+    const drawer = document.querySelector("#agent-drawer");
+    const backdrop = document.querySelector("#drawer-backdrop");
+    if (drawer) drawer.hidden = true;
+    if (backdrop) backdrop.hidden = true;
+    document.querySelector("#btn-open-guide")?.setAttribute("aria-expanded", "false");
+    document.querySelector("#btn-connect-ai")?.setAttribute("aria-expanded", "false");
   }
 
   selectStationDate(stationId, isoDate) {
