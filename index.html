@@ -51,10 +51,17 @@
           </div>
         </div>
 
-        <div class="date-control">
-          <label class="sr-only" for="date-picker">Observation date</label>
-          <input id="date-picker" type="date" class="date-input">
-          <button type="button" id="btn-tomorrow" class="btn-secondary">Tomorrow</button>
+        <div class="controls-cluster">
+          <form id="global-place-form" class="global-search" autocomplete="off">
+            <label class="sr-only" for="global-place-input">Search any city worldwide</label>
+            <input id="global-place-input" type="text" placeholder="Any city (e.g. Boston, Davos)">
+            <button type="submit" id="btn-global-locate" class="btn-secondary">Locate</button>
+          </form>
+          <div class="date-control">
+            <label class="sr-only" for="date-picker">Observation date</label>
+            <input id="date-picker" type="date" class="date-input">
+            <button type="button" id="btn-tomorrow" class="btn-secondary">Tomorrow</button>
+          </div>
         </div>
       </div>
 
@@ -118,6 +125,18 @@
       <h2>Sealed almanac certificates</h2>
       <div id="certs-list" class="certs-list"></div>
     </section>
+
+    <!-- Reusable Open Agentic Web Peer Integration Panel -->
+    <details id="peer-embed-panel" class="peer-embed">
+      <summary>Call TideMark from your own Open Agentic Website</summary>
+      <div class="peer-embed-body">
+        <div class="peer-embed-head">
+          <p>Any browser-native Open Agentic Website can invoke TideMark's read-only global solar, tide, and weather bridge behind a visitor Consent Card.</p>
+          <button type="button" id="btn-copy-peer" class="btn-teal">Copy peer config</button>
+        </div>
+        <pre id="peer-snippet-code" class="peer-code">Loading network SHA-256 fingerprint…</pre>
+      </div>
+    </details>
   </main>
 
   <!-- Right Slide-Over AI Observatory Drawer (100dvh, Keeps Instrument Clean!) -->

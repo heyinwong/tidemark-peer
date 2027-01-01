@@ -1,5 +1,5 @@
-// TideMark Astronomical Solar Position, Harmonic Coastal Tide & Live Open-Meteo Engine.
-// Pure deterministic physics in the browser (zero backend, zero API key).
+// TideMark Global Astronomical Solar Position, Harmonic Coastal Tide & Live Open-Meteo Engine.
+// Pure deterministic physics in the browser (zero backend, zero API key) for ANY coordinate on Earth.
 
 const DEG = Math.PI / 180;
 const RAD = 180 / Math.PI;
@@ -19,6 +19,15 @@ export function formatMinutesClock(totalMin) {
   return `${h}:${m}`;
 }
 
+export function formatUtcOffset(hours) {
+  if (!Number.isFinite(hours)) return "UTC";
+  const sign = hours >= 0 ? "+" : "−";
+  const abs = Math.abs(hours);
+  const whole = Math.floor(abs);
+  const mins = Math.round((abs - whole) * 60);
+  return mins ? `UTC${sign}${whole}:${String(mins).padStart(2, "0")}` : `UTC${sign}${whole}`;
+}
+
 function dayOfYear(isoDate) {
   const [y, m, d] = String(isoDate).split("-").map(Number);
   const start = Date.UTC(y, 0, 1);
@@ -28,13 +37,12 @@ function dayOfYear(isoDate) {
 
 /**
  * NOAA simplified solar equations (Spencer 1971 / NOAA Solar Calculator).
- * Computes exact solar elevation (deg) and azimuth (deg) for any local minute of day.
+ * Computes exact solar elevation (deg) and azimuth (deg) for any latitude/longitude on Earth.
  */
 export function solarPositionAt({ lat, lon, isoDate, localMinutes, tzOffsetHours = 11 }) {
   const n = dayOfYear(isoDate);
   const gamma = ((2 * Math.PI) / 365) * (n - 1 + (localMinutes / 60 - 12) / 24);
 
-  // Equation of time (minutes)
   const eqTime =
     229.18 *
     (0.000075 +
@@ -43,7 +51,6 @@ export function solarPositionAt({ lat, lon, isoDate, localMinutes, tzOffsetHours
       0.014615 * Math.cos(2 * gamma) -
       0.040849 * Math.sin(2 * gamma));
 
-  // Solar declination (radians)
   const decl =
     0.006918 -
     0.399912 * Math.cos(gamma) +
@@ -103,15 +110,15 @@ export function computeSolarAlmanac({ lat, lon, isoDate, tzOffsetHours = 11 }) {
   }
   const noonMin = noonPoint.localMinutes;
 
-  const civilDawnMin = findCrossing(-6, 180, noonMin, true);
-  const dawnGoldenStartMin = findCrossing(-4, 180, noonMin, true);
-  const sunriseMin = findCrossing(-0.833, 180, noonMin, true);
-  const dawnGoldenEndMin = findCrossing(6, 180, noonMin, true);
+  const civilDawnMin = findCrossing(-6, 60, noonMin, true);
+  const dawnGoldenStartMin = findCrossing(-4, 60, noonMin, true);
+  const sunriseMin = findCrossing(-0.833, 60, noonMin, true);
+  const dawnGoldenEndMin = findCrossing(6, 60, noonMin, true);
 
-  const duskGoldenStartMin = findCrossing(6, noonMin, 1380, false);
-  const sunsetMin = findCrossing(-0.833, noonMin, 1380, false);
-  const duskGoldenEndMin = findCrossing(-4, noonMin, 1380, false);
-  const civilDuskMin = findCrossing(-6, noonMin, 1380, false);
+  const duskGoldenStartMin = findCrossing(6, noonMin, 1410, false);
+  const sunsetMin = findCrossing(-0.833, noonMin, 1410, false);
+  const duskGoldenEndMin = findCrossing(-4, noonMin, 1410, false);
+  const civilDuskMin = findCrossing(-6, noonMin, 1410, false);
 
   return {
     isoDate,
@@ -119,6 +126,8 @@ export function computeSolarAlmanac({ lat, lon, isoDate, tzOffsetHours = 11 }) {
     lon,
     tzOffsetHours,
     curve,
+    sunriseMin,
+    sunsetMin,
     civilDawn: formatMinutesClock(civilDawnMin),
     sunrise: formatMinutesClock(sunriseMin),
     solarNoon: formatMinutesClock(noonMin),
@@ -139,13 +148,11 @@ export function computeSolarAlmanac({ lat, lon, isoDate, tzOffsetHours = 11 }) {
 }
 
 /**
- * Semi-diurnal harmonic coastal tide model (principal lunar M2 = 12.4206h + solar S2 = 12.0000h)
- * calibrated to Fort Denison datum (LAT + 0.98m mean sea level) for educational & field-planning use.
+ * Semi-diurnal harmonic coastal tide model (principal lunar M2 = 12.4206h + solar S2 = 12.0000h + K1).
  */
-export function computeHarmonicTide({ isoDate, tidePhaseOffsetMin = 0, meanRangeM = 1.38, tzOffsetHours = 11 }) {
+export function computeHarmonicTide({ isoDate, tidePhaseOffsetMin = 0, meanRangeM = 1.38, tzOffsetHours = 11, dawnMinutes = 390 }) {
   const [y, m, d] = String(isoDate).split("-").map(Number);
   const dayStartUtcMs = Date.UTC(y, (m || 1) - 1, d || 1) - tzOffsetHours * 3600000;
-  // Reference new-moon spring-tide epoch (2025-01-29T12:36Z)
   const epochMs = Date.UTC(2025, 0, 29, 12, 36, 0);
 
   const M2_HOURS = 12.4206012;
@@ -202,8 +209,9 @@ export function computeHarmonicTide({ isoDate, tidePhaseOffsetMin = 0, meanRange
                   ? "Last Quarter (Neap tide)"
                   : "Waning Crescent";
 
-  const morningHeight = heightAt(390); // 06:30
-  const morningLater = heightAt(450); // 07:30
+  const refMin = Number.isFinite(dawnMinutes) ? dawnMinutes : 390;
+  const morningHeight = heightAt(refMin);
+  const morningLater = heightAt(refMin + 60);
   const morningState = morningLater > morningHeight ? "Flooding (rising)" : "Ebbing (falling)";
   const mudflatsExposedAtDawn = morningHeight <= 0.85;
 
@@ -215,49 +223,87 @@ export function computeHarmonicTide({ isoDate, tidePhaseOffsetMin = 0, meanRange
     dawnHeightM: morningHeight,
     dawnState: morningState,
     mudflatsExposedAtDawn,
-    note: "Harmonic astronomical estimate (M2/S2/K1); check Bureau of Meteorology before coastal wading.",
+    note: "Harmonic astronomical estimate (M2/S2/K1); check local hydrographic notices before coastal wading.",
   };
 }
 
 /**
- * Fetches REAL live weather & hourly dawn/dusk conditions from Open-Meteo (free, zero key, CORS *).
+ * Global zero-key CORS geocoder via Open-Meteo Geocoding API (any city worldwide).
  */
-export async function fetchOpenMeteoForecast({ lat, lon, isoDate }) {
+export async function geocodeGlobalPlace(query) {
+  const q = String(query || "").trim();
+  if (!q) return null;
+  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=en&format=json`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(5500) });
+  if (!res.ok) throw new Error(`Geocoder HTTP ${res.status}`);
+  const data = await res.json();
+  const hit = data.results?.[0];
+  if (!hit) return null;
+  const parts = [hit.admin1, hit.country].filter(Boolean);
+  const elev = Number.isFinite(hit.elevation) ? `${Math.round(hit.elevation)} m elev.` : "";
+  return {
+    id: `global-${hit.id}`,
+    name: hit.name,
+    sublabel: `${parts.join(", ")} · ${Math.abs(hit.latitude).toFixed(2)}° ${hit.latitude >= 0 ? "N" : "S"}, ${Math.abs(hit.longitude).toFixed(2)}° ${hit.longitude >= 0 ? "E" : "W"}`,
+    region: parts.join(", ") || "Global",
+    lat: hit.latitude,
+    lon: hit.longitude,
+    tzOffsetHours: Math.round(hit.longitude / 15),
+    timezoneName: hit.timezone || "auto",
+    tidePhaseOffsetMin: 0,
+    meanRangeM: 1.35,
+    elevationM: hit.elevation ?? null,
+    exposure: [parts.join(", "), elev].filter(Boolean).join(" · ") || "Global coordinate observatory",
+    isCustom: true,
+  };
+}
+
+/**
+ * Fetches REAL live weather & hourly dawn/dusk conditions from Open-Meteo (free, zero key, CORS *, auto global timezone).
+ */
+export async function fetchOpenMeteoForecast({ lat, lon, isoDate, dawnHour = 6, duskHour = 19 }) {
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}` +
     `&current=temperature_2m,cloud_cover,wind_speed_10m,wind_direction_10m` +
     `&hourly=temperature_2m,cloud_cover,wind_speed_10m,precipitation_probability` +
-    `&timezone=Australia%2FSydney&start_date=${isoDate}&end_date=${isoDate}`;
+    `&timezone=auto&start_date=${isoDate}&end_date=${isoDate}`;
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     const h = data.hourly || {};
-    const dawnIdx = 6; // 06:00 local
-    const duskIdx = 19; // 19:00 local
+    const dIdx = Math.max(0, Math.min(23, Math.round(dawnHour)));
+    const eIdx = Math.max(0, Math.min(23, Math.round(duskHour)));
+    const utcOffsetHours = Number.isFinite(data.utc_offset_seconds) ? data.utc_offset_seconds / 3600 : null;
     return {
       source: "Live Open-Meteo",
       live: true,
-      currentTempC: data.current?.temperature_2m ?? h.temperature_2m?.[dawnIdx] ?? null,
-      currentCloudPct: data.current?.cloud_cover ?? h.cloud_cover?.[dawnIdx] ?? null,
-      currentWindKmh: data.current?.wind_speed_10m ?? h.wind_speed_10m?.[dawnIdx] ?? null,
+      timezone: data.timezone || null,
+      timezoneAbbr: data.timezone_abbreviation || null,
+      utcOffsetHours,
+      currentTempC: data.current?.temperature_2m ?? h.temperature_2m?.[dIdx] ?? null,
+      currentCloudPct: data.current?.cloud_cover ?? h.cloud_cover?.[dIdx] ?? null,
+      currentWindKmh: data.current?.wind_speed_10m ?? h.wind_speed_10m?.[dIdx] ?? null,
       dawn: {
-        tempC: h.temperature_2m?.[dawnIdx] ?? null,
-        cloudPct: h.cloud_cover?.[dawnIdx] ?? null,
-        windKmh: h.wind_speed_10m?.[dawnIdx] ?? null,
-        rainProbPct: h.precipitation_probability?.[dawnIdx] ?? 0,
+        tempC: h.temperature_2m?.[dIdx] ?? null,
+        cloudPct: h.cloud_cover?.[dIdx] ?? null,
+        windKmh: h.wind_speed_10m?.[dIdx] ?? null,
+        rainProbPct: h.precipitation_probability?.[dIdx] ?? 0,
       },
       dusk: {
-        tempC: h.temperature_2m?.[duskIdx] ?? null,
-        cloudPct: h.cloud_cover?.[duskIdx] ?? null,
-        windKmh: h.wind_speed_10m?.[duskIdx] ?? null,
-        rainProbPct: h.precipitation_probability?.[duskIdx] ?? 0,
+        tempC: h.temperature_2m?.[eIdx] ?? null,
+        cloudPct: h.cloud_cover?.[eIdx] ?? null,
+        windKmh: h.wind_speed_10m?.[eIdx] ?? null,
+        rainProbPct: h.precipitation_probability?.[eIdx] ?? 0,
       },
     };
   } catch {
     return {
       source: "Astronomical fallback (offline)",
       live: false,
+      timezone: null,
+      timezoneAbbr: null,
+      utcOffsetHours: null,
       currentTempC: null,
       currentCloudPct: null,
       currentWindKmh: null,

@@ -5,19 +5,20 @@
       "name": "tidemark",
       "front_man": "observatory_almanac",
       "hocon": "./tidemark.network.json",
-      "description": "Independent NSW coastal astronomical sun-arc, golden-hour, harmonic tide, and live Open-Meteo sky observatory. Shares read-only solar/tide/weather actions across origins.",
+      "description": "Global browser-native astronomical sun-arc, golden-hour, harmonic tide, and live Open-Meteo sky observatory (8 NSW coastal presets + any city or lat/lon worldwide). Shares pure read-only sky and tide calculations across origins (callerOrigins: *) and seals SHA-256 almanac certificates.",
       "tags": [
         "agentified-website",
         "astronomy",
-        "weather",
         "tides",
-        "open-data",
-        "multi-origin"
+        "weather",
+        "photography",
+        "peer-observatory",
+        "global-infrastructure"
       ],
       "sample_queries": [
         "Compute the morning and evening golden hour, tide phase, and live wind/cloud forecast for Kurnell Headland tomorrow.",
-        "List all NSW coastal observatory stations available on TideMark.",
-        "Switch the chart to Homebush Mangroves and explain whether dawn mudflats are exposed.",
+        "Check live golden hour and weather for Boston or Davos tomorrow.",
+        "List all preset NSW coastal stations available on TideMark.",
         "Seal a SHA-256 almanac observation certificate for this station."
       ]
     }
@@ -31,17 +32,17 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Independent 2nd-origin sky & tide observatory; shares read-only astronomical and Open-Meteo bridge actions with any calling site."
+    "note": "Independent 2nd-origin observatory; exposes pure read-only sky and tide bridge actions to any Open Agentic Website."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
     "network": "tidemark",
     "front_man": "observatory_almanac",
     "available": false,
-    "reason": "Pure browser-executed static observatory (zero backend)."
+    "reason": "Pure static browser-executed observatory (zero backend)."
   },
   "theme": {
-    "primary": "#0f2233"
+    "primary": "#116a73"
   },
   "linking": {
     "protocol": "nsdeploy-link/v1",
@@ -49,7 +50,7 @@
       {
         "network": "tidemark",
         "front_man": "observatory_almanac",
-        "aliases": ["tidemark", "observatory_almanac"],
+        "aliases": ["tidemark", "sky_observatory"],
         "url": "tidemark"
       }
     ],

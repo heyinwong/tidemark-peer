@@ -7,6 +7,9 @@ import {
   evaluatePhotographyConditions,
   fetchOpenMeteoForecast,
   formatIsoDate,
+  formatUtcOffset,
+  geocodeGlobalPlace,
+  sha256Hex,
 } from "./js/solar-tide-engine.js";
 
 function escapeHtml(s) {
@@ -210,8 +213,97 @@ class TideMarkPage {
       this.selectStationDate(this.station.id, formatIsoDate(t));
     });
 
+    document.querySelector("#global-place-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const inp = document.querySelector("#global-place-input");
+      const btn = document.querySelector("#btn-global-locate");
+      const q = inp?.value?.trim();
+      if (!q) return;
+      if (btn) { btn.disabled = true; btn.textContent = "…"; }
+      try {
+        const res = await this.selectGlobalPlace(q, this.isoDate);
+        if (!res.ok && inp) {
+          inp.setCustomValidity(res.reason || "Place not found");
+          inp.reportValidity();
+          setTimeout(() => inp.setCustomValidity(""), 2000);
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Locate"; }
+      }
+    });
+
+    document.querySelector("#peer-embed-panel")?.addEventListener("toggle", (e) => {
+      if (e.target.open) this.loadPeerSnippet();
+    });
+    document.querySelector("#btn-copy-peer")?.addEventListener("click", async () => {
+      const code = document.querySelector("#peer-snippet-code")?.textContent || "";
+      if (!code || typeof navigator === "undefined" || !navigator.clipboard) return;
+      await navigator.clipboard.writeText(code);
+      const btn = document.querySelector("#btn-copy-peer");
+      if (btn) {
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = "Copy peer config"; }, 1600);
+      }
+    });
+
     this.renderAll();
     this.refreshLiveWeather();
+  }
+
+  async loadPeerSnippet() {
+    const el = document.querySelector("#peer-snippet-code");
+    if (!el || el.dataset.loaded) return;
+    let hash = "pending";
+    try {
+      const res = await fetch("./tidemark.network.json", { cache: "no-store" });
+      if (res.ok) {
+        const buf = await res.arrayBuffer();
+        const digest = await crypto.subtle.digest("SHA-256", buf);
+        hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+      }
+    } catch {}
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://tidemark-sky.vercel.app";
+    const snippet = JSON.stringify(
+      {
+        agent_manifest: { allowed_peers: [origin] },
+        hocon_tools: [`${origin}/tidemark`],
+        bridge_actions_shared: ["get_sky_window", "list_stations"],
+        pinned_network_sha256: hash,
+      },
+      null,
+      2
+    );
+    el.textContent = snippet;
+    el.dataset.loaded = "1";
+  }
+
+  async selectGlobalPlace(placeQuery, isoDate) {
+    try {
+      const geo = await geocodeGlobalPlace(placeQuery);
+      if (!geo) return { ok: false, reason: `Could not locate "${placeQuery}".` };
+      this.station = geo;
+      if (isoDate && /^\d{4}-\d{2}-\d{2}$/.test(isoDate)) this.isoDate = isoDate;
+      this.solar = computeSolarAlmanac({ lat: geo.lat, lon: geo.lon, isoDate: this.isoDate, tzOffsetHours: geo.tzOffsetHours });
+      this.tide = computeHarmonicTide({ isoDate: this.isoDate, tidePhaseOffsetMin: 0, meanRangeM: 1.35, tzOffsetHours: geo.tzOffsetHours, dawnMinutes: this.solar.sunriseMin || 390 });
+      this.version += 1;
+      if (typeof document !== "undefined") {
+        const dp = document.querySelector("#date-picker");
+        if (dp) dp.value = this.isoDate;
+        this.renderAll();
+        await this.refreshLiveWeather();
+      }
+      return {
+        ok: true,
+        version: this.version,
+        stationId: geo.id,
+        stationName: geo.name,
+        isoDate: this.isoDate,
+        dawnGolden: this.solar.dawnGolden.label,
+        duskGolden: this.solar.duskGolden.label,
+      };
+    } catch (err) {
+      return { ok: false, reason: String(err?.message || err) };
+    }
   }
 
   noteDialogClosed() {
@@ -275,9 +367,26 @@ class TideMarkPage {
   async refreshLiveWeather() {
     const targetStationId = this.station.id;
     const targetDate = this.isoDate;
-    const w = await fetchOpenMeteoForecast({ lat: this.station.lat, lon: this.station.lon, isoDate: targetDate });
+    const dawnHour = Number.isFinite(this.solar.sunriseMin) ? Math.round(this.solar.sunriseMin / 60) : 6;
+    const duskHour = Number.isFinite(this.solar.sunsetMin) ? Math.round(this.solar.sunsetMin / 60) : 19;
+    const w = await fetchOpenMeteoForecast({ lat: this.station.lat, lon: this.station.lon, isoDate: targetDate, dawnHour, duskHour });
     if (this.station.id !== targetStationId || this.isoDate !== targetDate) return;
     this.weather = w;
+    // If Open-Meteo returned exact local UTC offset (crucial for global cities!), recompute solar & tide in exact local timezone
+    if (Number.isFinite(w.utcOffsetHours) && w.utcOffsetHours !== this.station.tzOffsetHours) {
+      this.station = { ...this.station, tzOffsetHours: w.utcOffsetHours, timezoneAbbr: w.timezoneAbbr };
+      this.solar = computeSolarAlmanac({ lat: this.station.lat, lon: this.station.lon, isoDate: targetDate, tzOffsetHours: w.utcOffsetHours });
+      this.tide = computeHarmonicTide({
+        isoDate: targetDate,
+        tidePhaseOffsetMin: this.station.tidePhaseOffsetMin,
+        meanRangeM: this.station.meanRangeM,
+        tzOffsetHours: w.utcOffsetHours,
+        dawnMinutes: this.solar.sunriseMin || 390,
+      });
+      this.evaluation = evaluatePhotographyConditions({ solar: this.solar, tide: this.tide, weather: this.weather });
+      this.renderAll();
+      return;
+    }
     this.evaluation = evaluatePhotographyConditions({ solar: this.solar, tide: this.tide, weather: this.weather });
     this.renderLedger();
   }
@@ -343,7 +452,10 @@ class TideMarkPage {
       if (el) el.textContent = txt;
     };
 
-    set("#station-coords", `${Math.abs(this.station.lat).toFixed(4)}° S · ${this.station.lon.toFixed(4)}° E · AEDT (UTC+11)`);
+    const latHem = this.station.lat >= 0 ? "N" : "S";
+    const lonHem = this.station.lon >= 0 ? "E" : "W";
+    const tzLabel = this.weather?.timezoneAbbr || formatUtcOffset(this.station.tzOffsetHours);
+    set("#station-coords", `${Math.abs(this.station.lat).toFixed(4)}° ${latHem} · ${Math.abs(this.station.lon).toFixed(4)}° ${lonHem} · ${tzLabel}`);
     set("#station-title", this.station.name);
     set("#station-exposure", this.station.exposure);
     set("#state-ver", `v${this.version}`);

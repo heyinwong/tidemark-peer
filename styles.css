@@ -117,6 +117,15 @@ code, pre { font-family: var(--mono); }
 .coords-mono { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
 .meta-dot { color: var(--border-strong); }
 
+.controls-cluster { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.global-search { display: flex; align-items: center; gap: 6px; }
+.global-search input {
+  width: 210px; height: 36px; padding: 0 11px;
+  border: 1px solid var(--border-strong); border-radius: var(--r-md);
+  background: var(--surface); color: var(--ink);
+  font-family: var(--sans); font-size: 13px;
+}
+.global-search input:focus { border-color: var(--accent); outline: none; }
 .date-control { display: flex; align-items: center; gap: 8px; }
 .date-input {
   height: 36px; padding: 0 11px;
@@ -199,11 +208,32 @@ code, pre { font-family: var(--mono); }
 }
 
 /* Sealed Certificates */
-.certs-band { border-top: 1px solid var(--ink); padding: 28px 0 44px; }
+.certs-band { border-top: 1px solid var(--ink); padding: 28px 0 36px; }
 .certs-band h2 { margin: 0 0 14px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
 .certs-list { border-top: 1px solid var(--border); }
 .cert-item { padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
 .cert-hash { font-family: var(--mono); font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--ink-muted); word-break: break-all; margin-top: 3px; }
+
+/* Reusable Peer Embed Panel */
+.peer-embed {
+  margin-bottom: 36px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.peer-embed > summary {
+  padding: 14px 0; cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--ink);
+  list-style: none; display: flex; align-items: center; justify-content: space-between;
+}
+.peer-embed > summary::-webkit-details-marker { display: none; }
+.peer-embed > summary::after { content: "+"; font-family: var(--mono); font-size: 15px; color: var(--accent); }
+.peer-embed[open] > summary::after { content: "−"; }
+.peer-embed-body { padding: 0 0 20px; }
+.peer-embed-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.peer-embed-head p { margin: 0; font-size: 13.5px; color: var(--ink-muted); max-width: 64ch; }
+.peer-code {
+  margin: 0; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
+  font-size: 12px; line-height: 1.55; color: var(--ink); overflow-x: auto;
+}
 
 /* Right Slide-Over AI Observatory Drawer (100dvh) */
 .drawer-backdrop {
@@ -312,6 +342,8 @@ body > dialog h2 { margin: 0 0 8px; font-size: 20px; font-weight: 700; letter-sp
   .mast-nav { gap: 8px; }
   .nav-link { display: none; }
   .station-header { padding: 24px 0 18px; }
+  .global-search { flex: 1; }
+  .global-search input { flex: 1; width: auto; min-width: 140px; }
   .instrument-bar, .instrument-foot, .ledger-cell { padding-left: 16px; padding-right: 16px; }
   .svg-mount { padding: 12px 10px 6px; }
   .almanac-ledger { grid-template-columns: 1fr; }

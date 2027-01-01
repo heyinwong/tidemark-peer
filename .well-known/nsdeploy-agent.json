@@ -3,5 +3,5 @@
   "network": "tidemark",
   "front_man": "observatory_almanac",
   "available": false,
-  "reason": "Pure browser-executed static observatory (zero backend)."
+  "reason": "Pure static browser-executed observatory (zero backend)."
 }
