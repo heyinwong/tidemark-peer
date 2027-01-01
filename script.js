@@ -13,7 +13,7 @@ import {
 } from "./js/solar-tide-engine.js";
 
 function escapeHtml(s) {
-  return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 function buildDualChartSvg({ solar, tide }) {
@@ -282,6 +282,7 @@ class TideMarkPage {
       const geo = await geocodeGlobalPlace(placeQuery);
       if (!geo) return { ok: false, reason: `Could not locate "${placeQuery}".` };
       this.station = geo;
+      this.weather = { ...this.weather, timezoneAbbr: null, utcOffsetHours: null };
       if (isoDate && /^\d{4}-\d{2}-\d{2}$/.test(isoDate)) this.isoDate = isoDate;
       this.solar = computeSolarAlmanac({ lat: geo.lat, lon: geo.lon, isoDate: this.isoDate, tzOffsetHours: geo.tzOffsetHours });
       this.tide = computeHarmonicTide({ isoDate: this.isoDate, tidePhaseOffsetMin: 0, meanRangeM: 1.35, tzOffsetHours: geo.tzOffsetHours, dawnMinutes: this.solar.sunriseMin || 390 });
@@ -339,6 +340,7 @@ class TideMarkPage {
   selectStationDate(stationId, isoDate) {
     const st = findStation(stationId);
     this.station = st;
+    this.weather = { ...this.weather, timezoneAbbr: null, utcOffsetHours: null };
     if (isoDate && /^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
       this.isoDate = isoDate;
     }
@@ -486,6 +488,11 @@ class TideMarkPage {
       const el = document.querySelector(sel);
       if (el) el.textContent = txt;
     };
+
+    const latHem = this.station.lat >= 0 ? "N" : "S";
+    const lonHem = this.station.lon >= 0 ? "E" : "W";
+    const tzLabel = this.weather?.timezoneAbbr || formatUtcOffset(this.station.tzOffsetHours);
+    set("#station-coords", `${Math.abs(this.station.lat).toFixed(4)}° ${latHem} · ${Math.abs(this.station.lon).toFixed(4)}° ${lonHem} · ${tzLabel}`);
 
     set("#val-dawn-gold", this.solar.dawnGolden.label);
     set("#sub-sunrise", `Sunrise ${this.solar.sunrise} · Dawn ${this.solar.civilDawn}`);
